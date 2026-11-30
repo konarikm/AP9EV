@@ -7,6 +7,7 @@ Tento repozitář obsahuje jednotlivé dílčí úlohy do předmětu AP9EV - Evo
 * **[Úloha 2: Genetický algoritmus - reálné parametry](./02_real_valued_genetic_algorithm/)**
 * **[Úloha 3: Diferenciální evoluce](./03_differential_evolution/)**
 * **[Úloha 4: Optimalizace hejnem částic](./04_particle_swarm_optimization/)**
+* **[Úloha 5: Algoritmus SOMA](./05_self_organizing_migrating_algorithm/)**
 
 ## **Autor**
 * Martin Koňařík m1_konarik@utb.cz
