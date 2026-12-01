@@ -9,7 +9,7 @@ Celý experiment obsahuje 930 běhů (až 46.5 milionu evaluací), proto jsou al
 
 * [`gnbg.py`](./gnbg.py) – rychlé (vektorizované) vyhodnocení instancí GNBG. Dává stejné hodnoty jako původní implementace, ta je ale kvůli smyčkám a `np.append` při každé evaluaci pro tento rozsah příliš pomalá.
 * [`algorithms.py`](./algorithms.py) – algoritmy z úloh 2–5 beze změny logiky a parametrů a společný obal účelové funkce `Problem`. Ten počítá evaluace, ukládá konvergenční křivku (každých 500 evaluací) a běh ukončí po vyčerpání rozpočtu nebo dosažení optima.
-* [`run_benchmark.py`](./run_benchmark.py) – paralelní spuštění všech běhů a export výsledků do [`results/`](./results/) (`.npz` pro každou dvojici funkce–algoritmus). Už spočítané dvojice přeskakuje, výpočet lze tedy přerušit a navázat. Celý běh trval cca 60 minut na 16 jádrech.
+* [`run_benchmark.py`](./run_benchmark.py) – paralelní spuštění všech běhů a export výsledků do [`results/`](./results/) (`.npz` pro každou dvojici funkce–algoritmus). Už spočítané dvojice přeskakuje, výpočet lze tedy přerušit a poté v něm pokračovat. Celý běh mi trval cca 60 minut na 16 jádrech.
 
 ```
 .venv/Scripts/python.exe 06_final_benchmark/run_benchmark.py
@@ -32,7 +32,7 @@ Každý běh $r = 0, \dots, 30$ používá seed $42 + r$.
 | **SOMA All-To-Best** | 25 | $PathLength = 3$, $Step = 0.11$, $PRT = 0.3$ |
 | **SOMA All-To-All** | 10 | $PathLength = 3$, $Step = 0.11$, $PRT = 0.3$ |
 
-Parametry i velikosti populací jsou stejné jako v předchozích úlohách, aby byly výsledky srovnatelné.
+Parametry i velikosti populací jsem nechal stejné jako v předchozích úlohách.
 
 ## **Testovací funkce GNBG**
 
@@ -104,7 +104,7 @@ Průměrná nejlepší chyba z 31 běhů v závislosti na počtu evaluací úče
 ![f5 konvergence](./assets/f5_convergence.png)
 ![f13 konvergence](./assets/f13_convergence.png)
 
-## **Bonus: Friedmanův test**
+## **Friedmanův test**
 
 Pro celkové seřazení algoritmů napříč funkcemi jsem použil neparametrický **Friedmanův test**. Ten neporovnává samotné chyby, které se mezi funkcemi liší o mnoho řádů, ale jen **pořadí** algoritmů v jednotlivých blocích. Blok je dvojice (funkce, běh $r$), běh $r$ všech algoritmů používá stejný seed. Bloků je tedy $N = 3 \cdot 31 = 93$. Chyby pod $10^{-8}$ se považují za shodné, takže na f1 sdílí 8 algoritmů pořadí $4.5$. Při zamítnutí nulové hypotézy (všechny algoritmy jsou rovnocenné) následuje **Nemenyiho post-hoc test**. Dva algoritmy se liší významně, pokud se jejich průměrná pořadí liší alespoň o $CD = q_{0.05} \sqrt{k(k+1)/(6N)}$, kde $q_{0.05} = 3.164$ pro $k = 10$.
 
@@ -129,11 +129,11 @@ Friedmanův test: $\chi^2_F = 390.7$, $p = 1.31 \cdot 10^{-78}$, kritický rozd�
 
 **Žádný z algoritmů nebyl nejlepší na všech třech funkcích.** Každá funkce odhalila jinou slabinu a pořadí algoritmů se mezi funkcemi výrazně měnilo.
 
-**f1 (otočená sféra):** optima dosáhlo ve všech 31 bězích **8 z 10 algoritmů**, rozhodovala tedy rychlost. Nejrychlejší byly PSO s konstantním $w$ (globální, cca 23 900 evaluací), jDE (26 600), PSO s kruhovou topologií (34 900) a DE Rand/1 (39 800). PSO s lineárním $w$ (201 000) začne rychle konvergovat až s klesající setrvačností. SOMA dosáhla optima také vždy, ale pomaleji (All-To-Best 192 000, All-To-All 375 000, All-To-Random 400 000 evaluací). **GA** skončil na chybě $5.23 \cdot 10^{-3}$, protože pevné $\sigma = 20$ neumožňuje jemné doladění. **DE Best/1** předčasně zkonvergovala během prvních cca 10 000 evaluací (chyba $4\,496$), stejně jako v úloze 3.
+**f1:** optima dosáhlo ve všech 31 bězích **8 z 10 algoritmů**, rozhodovala tedy rychlost. Nejrychlejší byly PSO s konstantním $w$ (globální, cca 23 900 evaluací), jDE (26 600), PSO s kruhovou topologií (34 900) a DE Rand/1 (39 800). PSO s lineárním $w$ (201 000) začne rychle konvergovat až s klesající setrvačností. SOMA dosáhla optima také vždy, ale pomaleji (All-To-Best 192 000, All-To-All 375 000, All-To-Random 400 000 evaluací). **GA** skončil na chybě $5.23 \cdot 10^{-3}$, protože pevné $\sigma = 20$ neumožňuje jemné doladění. **DE Best/1** předčasně zkonvergovala během prvních cca 10 000 evaluací (chyba $4\,496$), stejně jako v úloze 3.
 
-**f5 (špatně podmíněná, $\lambda = 0.05$):** uspěly jen **DE Rand/1** (průměr $0.0689$) a **jDE** ($0.0797$). Ostatní algoritmy skončily na chybě $1.2$ až $2.9$. Chyba je kvůli $\lambda = 0.05$ 20. odmocninou z $\mathbf{z}^T \mathbf{H} \mathbf{z}$. Posunutí každé souřadnice optima jen o nejmenší krok v přesnosti `double` (cca $1.4 \cdot 10^{-14}$) dává chybu cca $0.086$, takže DE Rand/1 a jDE našly optimum **na hranici strojové přesnosti**. Chyby $0$ (6 běhů Rand/1, 1 běh jDE) jsou bitově přesné zásahy optima. Naopak chyba $1.25$ odpovídá $\mathbf{z}^T \mathbf{H} \mathbf{z} \approx 87$. Všechny varianty PSO rychle klesly a po cca 20 000–30 000 evaluacích stagnovaly kolem $1.25$ (s lineárním $w$ až po cca 200 000), hejno se v úzkém údolí stáhne dřív, než najde jeho dno. jDE byla rychlejší než Rand/1 a kolem 320 000 evaluací narazila na hranici přesnosti. Rand/1 ji dostihla po cca 415 000 evaluacích.
+**f5:** uspěly jen **DE Rand/1** (průměr $0.0689$) a **jDE** ($0.0797$). Ostatní algoritmy skončily na chybě $1.2$ až $2.9$. Chyba je kvůli $\lambda = 0.05$ 20. odmocninou z $\mathbf{z}^T \mathbf{H} \mathbf{z}$. Posunutí každé souřadnice optima jen o nejmenší krok v přesnosti `double` (cca $1.4 \cdot 10^{-14}$) dává chybu cca $0.086$, takže DE Rand/1 a jDE našly optimum **na hranici strojové přesnosti**. Chyby $0$ (6 běhů Rand/1, 1 běh jDE) jsou bitově přesné zásahy optima. Naopak chyba $1.25$ odpovídá $\mathbf{z}^T \mathbf{H} \mathbf{z} \approx 87$. Všechny varianty PSO rychle klesly a po cca 20 000–30 000 evaluacích stagnovaly kolem $1.25$ (s lineárním $w$ až po cca 200 000), hejno se v úzkém údolí stáhne dřív, než najde jeho dno. jDE byla rychlejší než Rand/1 a kolem 320 000 evaluací narazila na hranici přesnosti. Rand/1 ji dostihla po cca 415 000 evaluacích.
 
-**f13 (multimodální):** žádný algoritmus se k optimu nepřiblížil (nejlepší běh $482$). Nejlepší byla ve všech statistikách **PSO s kruhovou topologií** (průměr $1\,128$), kterou pomalejší šíření informace chrání před uvíznutím. Po cca 90 000 evaluacích předstihla PSO s globální topologií, ta po cca 40 000 evaluacích uvízla na $1\,730$. **GA** ($2\,157$) byl na prvních cca 40 000 evaluacích nejrychlejší, protože velké skoky mutace přeskakují lokální optima, pak ale stagnoval. **jDE** ($1\,920$) se zlepšovala po celý běh a GA předstihla po cca 410 000 evaluacích. DE Rand/1 ($10\,548$) a všechny strategie SOMA ($9\,388$ až $15\,122$) byly výrazně horší. Průměry DE Best/1 ($11\,731$) a PSO s lineárním $w$ ($4\,854$) zkreslují jednotlivé špatné běhy, mediány jsou $3\,963$ a $3\,315$.
+**f13:** žádný algoritmus se k optimu nepřiblížil (nejlepší běh $482$). Nejlepší byla ve všech statistikách **PSO s kruhovou topologií** (průměr $1\,128$), kterou pomalejší šíření informace chrání před uvíznutím. Po cca 90 000 evaluacích předstihla PSO s globální topologií, ta po cca 40 000 evaluacích uvízla na $1\,730$. **GA** ($2\,157$) byl na prvních cca 40 000 evaluacích nejrychlejší, protože velké skoky mutace přeskakují lokální optima, pak ale stagnoval. **jDE** ($1\,920$) se zlepšovala po celý běh a GA předstihla po cca 410 000 evaluacích. DE Rand/1 ($10\,548$) a všechny strategie SOMA ($9\,388$ až $15\,122$) byly výrazně horší. Průměry DE Best/1 ($11\,731$) a PSO s lineárním $w$ ($4\,854$) zkreslují jednotlivé špatné běhy, mediány jsou $3\,963$ a $3\,315$.
 
 **Srovnání s předchozími úlohami:** potvrdila se stagnace DE Best/1 (úloha 3) i robustnost jDE a kruhová topologie PSO, nejlepší na Rosenbrocku v úloze 4, byla nejlepší i na f13. Naopak SOMA All-To-Best, v úloze 5 na Schwefelovi lepší než PSO i DE Rand/1, skončila na f13 v dolní polovině. Parametry z 10D úloh pro 30D zřejmě nestačí.
 
